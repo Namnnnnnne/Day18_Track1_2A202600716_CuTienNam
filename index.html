@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TripMind AI — Day 18 · Track 1: AI Travel Planner</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #2563EB; --blue-light: #EFF6FF; --blue-border: #BFDBFE;
+  --green: #16A34A; --green-light: #F0FDF4; --green-border: #BBF7D0;
+  --yellow: #D97706; --yellow-light: #FFFBEB; --yellow-border: #FDE68A;
+  --red: #DC2626; --red-light: #FEF2F2; --red-border: #FECACA;
+  --purple: #7C3AED; --purple-light: #F5F3FF;
+  --text: #111827; --muted: #6B7280; --border: #E5E7EB; --bg: #F3F4F6;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1E293B; color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Top nav */
+#topbar {
+  background: #0F172A;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 100;
+}
+#topbar .logo { color: #F1F5F9; font-size: 16px; font-weight: 700; margin-right: 8px; }
+.tab-btn {
+  background: transparent; border: 1px solid #334155; color: #94A3B8;
+  padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  transition: all 0.15s; white-space: nowrap;
+}
+.tab-btn:hover { background: #1E293B; color: #CBD5E1; }
+.tab-btn.active { background: #1D4ED8; border-color: #3B82F6; color: white; }
+
+/* Layout */
+#layout { display: flex; flex: 1; padding: 20px 24px; gap: 20px; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+/* Phone area */
+#phone-area { flex: 0 0 380px; display: flex; flex-direction: column; gap: 12px; }
+#screen-label { color: #64748B; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; text-align: center; }
+#phone {
+  background: white; border-radius: 32px; overflow: hidden;
+  box-shadow: 0 0 0 2px #334155, 0 20px 60px rgba(0,0,0,0.5);
+  min-height: 620px; display: flex; flex-direction: column;
+}
+.phone-bar { background: white; padding: 10px 24px 6px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+#phone-screen { flex: 1; overflow-y: auto; background: var(--bg); }
+#frame-nav { display: flex; align-items: center; gap: 12px; background: #0F172A; border-radius: 12px; padding: 10px 16px; }
+#frame-nav button { background: #1E293B; border: 1px solid #334155; color: #94A3B8; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.15s; }
+#frame-nav button:hover:not(:disabled) { background: #334155; color: #E2E8F0; }
+#frame-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+#frame-counter { flex: 1; text-align: center; color: #475569; font-size: 12px; }
+#dots { display: flex; gap: 4px; justify-content: center; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #334155; cursor: pointer; }
+.dot.active { background: #3B82F6; width: 18px; border-radius: 3px; }
+
+/* Annotation */
+#annotation { flex: 1; background: #0F172A; border-radius: 16px; padding: 20px; color: #94A3B8; font-size: 13px; line-height: 1.6; overflow-y: auto; max-height: 700px; }
+#annotation h4 { color: #E2E8F0; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.ann-block { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #1E293B; }
+.ann-block:last-child { border-bottom: none; margin-bottom: 0; }
+.ann-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; font-weight: 600; margin-bottom: 4px; }
+.ann-text { color: #CBD5E1; }
+.badge-act { background: #166534; color: #86EFAC; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; display: inline-block; }
+.badge-ask { background: #92400E; color: #FCD34D; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; display: inline-block; }
+.badge-dont { background: #7F1D1D; color: #FCA5A5; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; display: inline-block; }
+
+/* ===== SCREEN CONTENT COMPONENTS ===== */
+.screen { padding: 20px; min-height: 100%; display: flex; flex-direction: column; gap: 14px; }
+.screen.white { background: white; }
+
+/* App header inside phone */
+.app-hdr { background: white; padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.app-hdr .title { font-size: 16px; font-weight: 600; flex: 1; }
+.app-hdr .back { color: var(--blue); font-size: 20px; cursor: pointer; }
+.app-hdr .action { color: var(--blue); font-size: 13px; }
+
+/* Splash */
+.splash { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 24px; background: white; min-height: 100%; justify-content: center; gap: 16px; }
+.splash .icon { font-size: 56px; margin-bottom: 8px; }
+.splash h1 { font-size: 24px; font-weight: 700; }
+.splash p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+/* Buttons */
+.btn { display: block; width: 100%; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600; text-align: center; cursor: pointer; border: none; transition: all 0.15s; }
+.btn-primary { background: var(--blue); color: white; }
+.btn-primary:hover { background: #1D4ED8; }
+.btn-secondary { background: white; color: var(--text); border: 1.5px solid var(--border); }
+.btn-secondary:hover { border-color: var(--blue); }
+.btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 8px; width: auto; display: inline-block; }
+.btn-outline { background: var(--blue-light); color: var(--blue); border: 1.5px solid var(--blue-border); }
+
+/* Lists */
+.cap-list { list-style: none; background: white; border-radius: 12px; overflow: hidden; }
+.cap-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.cap-item:last-child { border-bottom: none; }
+.cap-item .ico { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+/* Chat */
+.chat { background: #EFF4FB; display: flex; flex-direction: column; min-height: 100%; }
+.chat-msgs { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.msg { display: flex; gap: 8px; }
+.msg.user { flex-direction: row-reverse; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.msg.user .avatar { background: #6B7280; }
+.bubble { background: white; border-radius: 16px; padding: 9px 13px; font-size: 13px; line-height: 1.5; max-width: calc(100% - 44px); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+.msg.user .bubble { background: var(--blue); color: white; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 14px 14px; }
+.chip { padding: 7px 13px; background: white; border: 1.5px solid var(--border); border-radius: 18px; font-size: 13px; cursor: pointer; }
+.chip:hover, .chip.sel { background: var(--blue-light); border-color: var(--blue); color: var(--blue); }
+.chat-input-row { background: white; padding: 10px 14px; display: flex; gap: 8px; border-top: 1px solid var(--border); }
+.chat-input-row input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 18px; padding: 8px 14px; font-size: 13px; color: var(--muted); }
+.send-btn { width: 34px; height: 34px; background: var(--blue); border: none; border-radius: 50%; color: white; font-size: 16px; cursor: pointer; }
+
+/* Cards */
+.card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.card-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+.card-body { padding: 14px 16px; }
+
+/* Hotel card */
+.hotel { background: white; border-radius: 10px; border: 2px solid var(--border); padding: 13px; cursor: pointer; transition: all 0.15s; position: relative; }
+.hotel:hover { border-color: var(--blue); }
+.hotel.top { border-color: var(--blue); background: var(--blue-light); }
+.hotel .hbadge { position: absolute; top: 10px; right: 10px; font-size: 10px; padding: 2px 7px; border-radius: 5px; font-weight: 600; }
+.b-pick { background: #FEF3C7; color: #92400E; }
+.b-cheap { background: var(--green-light); color: var(--green); }
+.b-rated { background: var(--purple-light); color: var(--purple); }
+.hotel h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; padding-right: 60px; }
+.hotel .meta { font-size: 12px; color: var(--muted); }
+.hotel .price { font-size: 15px; font-weight: 700; color: var(--blue); margin-top: 6px; }
+.why-btn { font-size: 11px; color: var(--blue); background: var(--blue-light); border: none; border-radius: 5px; padding: 3px 9px; cursor: pointer; margin-top: 5px; }
+
+/* Itinerary */
+.day-hdr { background: var(--blue); color: white; padding: 10px 14px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; }
+.day-hdr.warn { background: var(--yellow); }
+.time-row { display: flex; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.time-row:last-child { border-bottom: none; }
+.time-row .t { color: var(--muted); min-width: 46px; }
+.time-row .p { flex: 1; }
+.time-row .p .n { font-weight: 500; font-size: 13px; }
+
+/* Banners */
+.banner { border-radius: 10px; padding: 11px 14px; font-size: 13px; display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.warn-banner { background: var(--yellow-light); border: 1px solid var(--yellow-border); }
+.info-banner { background: var(--blue-light); border: 1px solid var(--blue-border); }
+.ok-banner { background: var(--green-light); border: 1px solid var(--green-border); }
+
+/* Agency table */
+.agency-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.agency-row:last-child { border-bottom: none; }
+
+/* Feedback matrix */
+.matrix { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 2px; background: var(--border); border-radius: 10px; overflow: hidden; font-size: 12px; }
+.mc { background: white; padding: 10px; line-height: 1.4; }
+.mc.head { background: #1E293B; color: white; font-weight: 600; font-size: 11px; text-align: center; }
+.mc.eu { background: var(--blue-light); }
+.mc.iu { background: var(--green-light); }
+.mc.es { background: var(--yellow-light); }
+.mc.is { background: var(--purple-light); }
+
+/* Rationale */
+.rat-card { background: white; border-radius: 10px; border-left: 4px solid var(--blue); padding: 13px; margin-bottom: 10px; }
+.rat-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.rat-q { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.rat-a { font-size: 12px; color: var(--text); margin-bottom: 8px; }
+
+/* Tags */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.tag-blue { background: var(--blue-light); color: var(--blue); }
+.tag-green { background: var(--green-light); color: var(--green); }
+.tag-yellow { background: var(--yellow-light); color: var(--yellow); }
+.tag-red { background: var(--red-light); color: var(--red); }
+
+/* Section header inside screen */
+.sec-hdr { font-size: 18px; font-weight: 700; }
+.sec-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* Criteria bar */
+.crit { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; }
+.crit .lbl { min-width: 80px; }
+.crit .bar-bg { flex: 1; background: var(--border); border-radius: 3px; height: 6px; }
+.crit .bar-fill { height: 6px; border-radius: 3px; background: var(--blue); }
+.crit .pct { min-width: 32px; color: var(--muted); font-size: 12px; text-align: right; }
+
+/* Flow map */
+.flow-box { background: white; border: 2px solid var(--blue); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
+.flow-box.ob { border-color: var(--purple); }
+.flow-box.du { border-color: var(--blue); }
+.flow-box.af { border-color: var(--green); }
+.flow-box.fa { border-color: var(--red); }
+.flow-box.fb { border-color: var(--yellow); }
+.arrow { text-align: center; color: var(--muted); font-size: 16px; margin: 4px 0; }
+
+input[type=range] { width: 100%; accent-color: var(--blue); }
+
+/* Permission toggle */
+.perm { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.perm:last-child { border-bottom: none; }
+.perm .pico { font-size: 20px; flex-shrink: 0; }
+.perm .pinfo .pname { font-size: 13px; font-weight: 600; }
+.perm .pinfo .pdesc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.tog { margin-left: auto; width: 40px; height: 22px; background: var(--border); border-radius: 11px; position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s; }
+.tog.on { background: var(--green); }
+.tog::after { content: ''; position: absolute; width: 18px; height: 18px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.tog.on::after { transform: translateX(18px); }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span class="logo">✈️ TripMind AI</span>
+  <button class="tab-btn active" onclick="jumpSection(0)">🗺️ 00 Flow Map</button>
+  <button class="tab-btn" onclick="jumpSection(1)">👋 01 Onboarding</button>
+  <button class="tab-btn" onclick="jumpSection(4)">💬 02 Tương tác</button>
+  <button class="tab-btn" onclick="jumpSection(7)">🏨 03 Hotel+Agency</button>
+  <button class="tab-btn" onclick="jumpSection(10)">⚠️ 04 Recovery</button>
+  <button class="tab-btn" onclick="jumpSection(14)">🔄 05 Feedback</button>
+  <button class="tab-btn" onclick="jumpSection(15)">📝 06 Rationale</button>
+  <button class="tab-btn" onclick="jumpSection(18)">🎯 07 Demo Path</button>
+</div>
+
+<div id="layout">
+  <div id="phone-area">
+    <div id="screen-label"></div>
+    <div id="phone">
+      <div class="phone-bar"><span>9:41</span><span>▲▲ 🔋</span></div>
+      <div id="phone-screen"></div>
+    </div>
+    <div id="frame-nav">
+      <button id="prev-btn" onclick="navigate(-1)">← Trước</button>
+      <div id="dots"></div>
+      <span id="frame-counter"></span>
+      <button id="next-btn" onclick="navigate(1)">Tiếp →</button>
+    </div>
+  </div>
+  <div id="annotation"><h4 id="ann-title">📝 Design Rationale</h4><div id="ann-body"></div></div>
+</div>
+
+<script>
+// ============================================================
+// DATA: All screens
+// ============================================================
+const screens = [
+
+// ── 00 FLOW MAP ──────────────────────────────────────────────
+{
+  section: '00 Flow Map',
+  title: 'Toàn cảnh lát cắt tính năng',
+  annotation: {
+    title: '📌 Lát cắt được chọn',
+    blocks: [
+      { label: 'Tính năng', text: 'AI lập và điều chỉnh lịch trình du lịch' },
+      { label: 'Kịch bản', text: 'T0 Onboarding → T1 Vague request → T2 Clarify → T3 Hotel (Explainability) → T6 Dense itinerary (Recovery) → T9 Agency → Feedback 2×2' },
+      { label: 'Đủ 4 giai đoạn', text: '✅ Onboarding  ✅ During  ✅ After  ✅ Feedback & Recovery' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="sec-hdr">🗺️ Flow Map</div>
+  <div class="sec-sub">Lát cắt: AI lập & điều chỉnh lịch trình chuyến đi</div>
+  <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+    <div class="flow-box ob">T0 — Onboarding lần đầu</div>
+    <div class="arrow">↓</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div class="flow-box du">T1 — Yêu cầu mơ hồ</div>
+      <div class="flow-box du">T2 — Hỏi làm rõ</div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="flow-box af">T3 — So sánh khách sạn (Explainability)</div>
+    <div class="arrow">↓</div>
+    <div class="flow-box af">Lịch trình được tạo</div>
+    <div class="arrow">↓</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div class="flow-box fa">T6 — Lịch quá dày → Recovery</div>
+      <div class="flow-box du">T9 — Đặt phòng (Agency)</div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="flow-box fb">Feedback 2×2 (Explicit + Implicit)</div>
+    <div class="arrow">↺</div>
+    <div class="flow-box" style="border-color:var(--muted);color:var(--muted);font-weight:400;">Lịch trình tốt hơn / Lần dùng tiếp theo</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+    <span class="tag" style="background:var(--purple-light);color:var(--purple);">■ Onboarding</span>
+    <span class="tag tag-blue">■ During</span>
+    <span class="tag tag-green">■ After</span>
+    <span class="tag tag-red">■ Recovery</span>
+    <span class="tag tag-yellow">■ Feedback</span>
+  </div>
+</div>`
+},
+
+// ── 01 ONBOARDING T0 ─────────────────────────────────────────
+{
+  section: '01 Onboarding — T0',
+  title: 'Màn hình chào — Lần đầu mở app',
+  annotation: {
+    title: '👋 T0 — Onboarding',
+    blocks: [
+      { label: 'AI biết gì?', text: 'Chưa biết gì về người dùng, sở thích, điểm đến.' },
+      { label: 'Thiết kế', text: 'Splash ngắn gọn: nêu rõ AI hỗ trợ gì TRƯỚC khi yêu cầu bất kỳ thông tin nào.' },
+      { label: 'Agency', badge: 'Don\'t Act', text: 'AI không tự thu thập dữ liệu khi chưa được phép.' }
+    ]
+  },
+  html: `
+<div class="splash">
+  <div class="icon">✈️</div>
+  <h1>TripMind AI</h1>
+  <p>Trợ lý AI lập kế hoạch du lịch — giúp bạn từ ý tưởng đến lịch trình chi tiết.</p>
+  <div style="text-align:left;width:100%;margin-top:8px;">
+    <ul class="cap-list">
+      <li class="cap-item"><span class="ico">🗺️</span>Gợi ý điểm đến theo sở thích</li>
+      <li class="cap-item"><span class="ico">📅</span>Lập lịch trình theo ngày</li>
+      <li class="cap-item"><span class="ico">🏨</span>So sánh khách sạn với nhiều tiêu chí</li>
+      <li class="cap-item"><span class="ico">✏️</span>Điều chỉnh khi bạn góp ý</li>
+    </ul>
+  </div>
+  <button class="btn btn-primary" onclick="navigate(1)">Bắt đầu →</button>
+</div>`
+},
+{
+  section: '01 Onboarding — T0',
+  title: 'Giới hạn & quyền kiểm soát',
+  annotation: {
+    title: '⚠️ AI KHÔNG thể',
+    blocks: [
+      { label: 'Mục đích', text: 'Thiết lập kỳ vọng đúng ngay từ đầu — tránh người dùng tin tưởng quá mức.' },
+      { label: 'Thiết kế', text: '"Khi không chắc, tôi sẽ nói rõ." — cam kết tường minh về tính trung thực của AI.' },
+      { label: 'Điểm kiểm soát', text: 'Người dùng thấy rõ AI không tự đặt phòng/thanh toán.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="sec-hdr">Tôi có giới hạn</div>
+  <div class="sec-sub">Để bạn không bị bất ngờ khi dùng.</div>
+  <ul class="cap-list">
+    <li class="cap-item"><span class="ico">🚫</span>Không đảm bảo giá/phòng còn trống thực tế</li>
+    <li class="cap-item"><span class="ico">🚫</span>Không tự đặt phòng hay thanh toán thay bạn</li>
+    <li class="cap-item"><span class="ico">🚫</span>Không có thông tin thời gian thực (giờ mở cửa có thể cũ)</li>
+    <li class="cap-item"><span class="ico">🚫</span>Không quyết định thay bạn — tôi đề xuất, bạn chọn</li>
+  </ul>
+  <div class="banner info-banner">
+    <span>💡</span>
+    <span>Khi không chắc, tôi sẽ nói rõ mức độ tin cậy và nguồn thông tin.</span>
+  </div>
+  <button class="btn btn-primary" onclick="navigate(1)">Hiểu rồi, tiếp tục →</button>
+  <button class="btn btn-secondary" onclick="navigate(-1)" style="margin-top:-6px;">← Quay lại</button>
+</div>`
+},
+{
+  section: '01 Onboarding — T0',
+  title: 'Quyền truy cập dữ liệu',
+  annotation: {
+    title: '🔐 Privacy & Permissions',
+    blocks: [
+      { label: 'Thiết kế', text: 'Tất cả quyền đều "Không bắt buộc" — người dùng có thể bỏ qua và thêm sau.' },
+      { label: 'Explicit system feedback', text: 'App giải thích TẠI SAO cần mỗi loại dữ liệu, dùng làm gì.' },
+      { label: 'Quyền kiểm soát', text: 'Toggle on/off — người dùng rút quyền bất kỳ lúc nào.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="sec-hdr">Dữ liệu tôi cần</div>
+  <div class="sec-sub">Không bắt buộc — bạn có thể thêm sau bất kỳ lúc nào.</div>
+  <div style="margin:4px 0;">
+    <div class="perm">
+      <span class="pico">📅</span>
+      <div class="pinfo">
+        <div class="pname">Lịch cá nhân</div>
+        <div class="pdesc">Tránh xung đột lịch khi đặt tour</div>
+      </div>
+      <div class="tog" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="perm">
+      <span class="pico">📍</span>
+      <div class="pinfo">
+        <div class="pname">Vị trí hiện tại</div>
+        <div class="pdesc">Tính khoảng cách sân bay, di chuyển</div>
+      </div>
+      <div class="tog on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="perm">
+      <span class="pico">✈️</span>
+      <div class="pinfo">
+        <div class="pname">Lịch sử chuyến đi</div>
+        <div class="pdesc">Gợi ý điểm đến chưa từng đến</div>
+      </div>
+      <div class="tog" onclick="this.classList.toggle('on')"></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+    <button class="btn btn-secondary btn-sm" onclick="navigate(1)">Bỏ qua</button>
+    <button class="btn btn-primary btn-sm" onclick="navigate(1)">Lưu & tiếp tục</button>
+  </div>
+</div>`
+},
+
+// ── 02 DURING — T1 Vague request ─────────────────────────────
+{
+  section: '02 Tương tác — T1 Yêu cầu mơ hồ',
+  title: 'Người dùng nhập yêu cầu không rõ',
+  annotation: {
+    title: '💬 T1 — Yêu cầu mơ hồ',
+    blocks: [
+      { label: 'AI biết gì?', text: 'Người dùng muốn đi nghỉ. Chưa biết: điểm đến, ngày, ngân sách, người đi cùng.' },
+      { label: 'Rủi ro nếu đoán sai', text: 'Tạo lịch trình sai hoàn toàn — lãng phí công sức người dùng.' },
+      { label: 'Agency', badge: 'Ask', text: 'AI hỏi một câu duy nhất trước — không hỏi cả form ngay.' }
+    ]
+  },
+  html: `
+<div class="chat">
+  <div class="app-hdr">
+    <span class="back">‹</span>
+    <span class="title">TripMind AI</span>
+    <span class="action">•••</span>
+  </div>
+  <div class="chat-msgs">
+    <div class="msg"><div class="avatar">AI</div><div class="bubble">Xin chào! Bạn đang nghĩ đến chuyến đi nào? 😊</div></div>
+    <div class="msg user"><div class="avatar">👤</div><div class="bubble">tôi muốn đi đâu đó vài ngày để nghỉ ngơi thôi</div></div>
+    <div class="msg"><div class="avatar">AI</div>
+      <div class="bubble">Nghe hay đấy! Để tìm đúng nơi cho bạn, cho tôi hỏi trước một câu nhé:<br><br><strong>Bạn muốn không gian kiểu nào?</strong></div>
+    </div>
+  </div>
+  <div class="chips">
+    <div class="chip" onclick="navigate(1)">🏖️ Biển</div>
+    <div class="chip" onclick="navigate(1)">🏔️ Núi / Rừng</div>
+    <div class="chip" onclick="navigate(1)">🏙️ Thành phố</div>
+    <div class="chip" onclick="navigate(1)">🤷 Gợi ý giúp tôi</div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" placeholder="Nhập tin nhắn...">
+    <button class="send-btn">↑</button>
+  </div>
+</div>`
+},
+
+// ── T2 Clarification ─────────────────────────────────────────
+{
+  section: '02 Tương tác — T2 Làm rõ thông tin',
+  title: 'AI hỏi từng bước — không dồn form',
+  annotation: {
+    title: '❓ T2 — Progressive Clarification',
+    blocks: [
+      { label: 'Thiết kế', text: 'Gom 3 câu hỏi quan trọng nhất vào 1 màn hình — quick chips để chọn nhanh.' },
+      { label: 'AI giải thích', text: '"Tôi cần biết để..." — không hỏi mà không giải thích lý do.' },
+      { label: 'Agency', badge: 'Ask', text: 'AI hỏi trước khi tạo kế hoạch. Người dùng có thể bỏ qua và để AI tự suy luận.' }
+    ]
+  },
+  html: `
+<div class="chat">
+  <div class="app-hdr"><span class="back">‹</span><span class="title">TripMind AI</span></div>
+  <div class="chat-msgs">
+    <div class="msg user"><div class="avatar">👤</div><div class="bubble">🏖️ Biển</div></div>
+    <div class="msg"><div class="avatar">AI</div><div class="bubble">Đà Nẵng hoặc Phú Quốc đang rất được yêu thích. Bạn có chỗ trong đầu chưa?</div></div>
+    <div class="msg user"><div class="avatar">👤</div><div class="bubble">Đà Nẵng đi</div></div>
+    <div class="msg"><div class="avatar">AI</div>
+      <div class="bubble">Tuyệt! Để lập kế hoạch chính xác hơn, tôi cần thêm 3 điều:<br>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <div style="font-size:12px;color:#6B7280;margin-bottom:4px;">📅 Đi mấy ngày?</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="chip" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">2 ngày</span>
+              <span class="chip sel" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">3 ngày</span>
+              <span class="chip" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">4–5 ngày</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:#6B7280;margin-bottom:4px;">👥 Đi với ai?</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="chip" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">1 mình</span>
+              <span class="chip sel" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">Nhóm bạn</span>
+              <span class="chip" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">Gia đình</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:#6B7280;margin-bottom:4px;">💰 Ngân sách/người/ngày?</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="chip" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">&lt; 1 triệu</span>
+              <span class="chip sel" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">1–2 triệu</span>
+              <span class="chip" style="padding:5px 10px;font-size:12px;" onclick="this.classList.toggle('sel')">&gt; 2 triệu</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="padding:10px 14px;background:white;border-top:1px solid var(--border);">
+    <button class="btn btn-primary" onclick="navigate(1)">Xem kế hoạch →</button>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:6px;">Bỏ qua — để AI tự suy luận</div>
+  </div>
+</div>`
+},
+
+// ── Assumptions screen ────────────────────────────────────────
+{
+  section: '02 Tương tác — Giả định trước khi tạo',
+  title: 'AI hiển thị giả định rõ ràng',
+  annotation: {
+    title: '📋 Explicit System Feedback',
+    blocks: [
+      { label: 'Loại feedback', text: 'System → User (Explicit): AI trình bày rõ những gì biết và chưa biết.' },
+      { label: 'Tại sao?', text: 'Người dùng xác nhận hoặc sửa trước khi AI tạo kế hoạch — tránh làm lại.' },
+      { label: 'Điểm kiểm soát', text: '"Sửa thông tin" cho phép người dùng can thiệp trước hành động.' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Xác nhận thông tin</span></div>
+  <div class="banner info-banner" style="margin-top:10px;">
+    <span>📋</span>
+    <span style="font-size:12px;">Tôi sẽ dùng những thông tin này để lập kế hoạch. Vui lòng kiểm tra trước khi tiếp tục.</span>
+  </div>
+  <div class="card">
+    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:var(--muted);">Điểm đến</span><strong>Đà Nẵng</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:var(--muted);">Thời gian</span><strong>3 ngày</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:var(--muted);">Nhóm</span><strong>3 người bạn</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:var(--muted);">Ngân sách</span><strong>1–2 triệu/người/ngày</strong></div>
+      <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;">
+        <div style="font-size:12px;color:var(--yellow);font-weight:600;">⚠️ AI tự suy luận (chưa xác nhận)</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Loại hình: ưu tiên biển + ẩm thực<br>Thời điểm: tháng 7 (tháng hiện tại)</div>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="navigate(1)">✓ Tạo lịch trình</button>
+  <button class="btn btn-secondary" style="margin-top:-6px;">✏️ Sửa thông tin</button>
+</div>`
+},
+
+// ── 03 HOTEL — T3 ─────────────────────────────────────────────
+{
+  section: '03 Khách sạn — T3 So sánh',
+  title: 'Gợi ý khách sạn — AI xếp hạng',
+  annotation: {
+    title: '🏨 T3 — Explainability',
+    blocks: [
+      { label: 'Vấn đề', text: 'AI xếp An Bàng lên đầu nhưng người dùng không biết lý do — có thể không đồng ý.' },
+      { label: 'Thiết kế', text: 'Nút "Vì sao?" trên mỗi khách sạn — người dùng kéo để xem tiêu chí.' },
+      { label: 'Agency', badge: 'Ask', text: 'AI đề xuất nhưng không tự chọn — người dùng bấm "Chọn" để xác nhận.' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Khách sạn tại Đà Nẵng</span></div>
+  <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;">
+    <div class="hotel top">
+      <span class="hbadge b-pick">AI đề xuất</span>
+      <h4>An Bàng Seaside Resort</h4>
+      <div class="meta">⭐ 4.5 · 📍 200m biển An Bàng</div>
+      <div class="price">2,100,000đ / đêm</div>
+      <button class="why-btn" onclick="navigate(1)">? Vì sao được chọn đầu</button>
+    </div>
+    <div class="hotel">
+      <span class="hbadge b-cheap">Rẻ nhất</span>
+      <h4>Mỹ Khê Beach Hotel</h4>
+      <div class="meta">⭐ 3.8 · 📍 500m biển Mỹ Khê</div>
+      <div class="price">850,000đ / đêm</div>
+      <button class="why-btn" onclick="navigate(1)">? So sánh</button>
+    </div>
+    <div class="hotel">
+      <span class="hbadge b-rated">Đánh giá cao</span>
+      <h4>Fusion Suites Da Nang</h4>
+      <div class="meta">⭐ 4.9 · 📍 Trực tiếp biển Mỹ Khê</div>
+      <div class="price">3,500,000đ / đêm</div>
+      <button class="why-btn" onclick="navigate(1)">? So sánh</button>
+    </div>
+  </div>
+</div>`
+},
+
+// ── T3 Explainability detail ──────────────────────────────────
+{
+  section: '03 Khách sạn — T3 Explainability',
+  title: 'Vì sao AI chọn An Bàng đầu tiên?',
+  annotation: {
+    title: '🔍 Lớp bằng chứng',
+    blocks: [
+      { label: 'Mục đích', text: 'Người dùng hiểu AI dùng tiêu chí nào → có thể đồng ý hoặc điều chỉnh.' },
+      { label: 'Implicit user feedback', text: 'Khi người dùng kéo thanh slider, hệ thống quan sát sở thích ngầm định.' },
+      { label: 'Điều chỉnh', text: 'Kéo thanh → kết quả cập nhật ngay → người dùng có toàn quyền kiểm soát tiêu chí.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back" onclick="navigate(-1)">‹</span><span class="title">Lý do xếp hạng</span></div>
+  <div style="margin-top:14px;">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">Tôi ưu tiên theo thứ tự sau (kéo để thay đổi):</div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>🌊 Gần biển</span><span id="v1" style="color:var(--blue);font-weight:600;">80%</span></div>
+        <input type="range" value="80" min="0" max="100" oninput="document.getElementById('v1').textContent=this.value+'%'">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>⭐ Đánh giá</span><span id="v2" style="color:var(--blue);font-weight:600;">60%</span></div>
+        <input type="range" value="60" min="0" max="100" oninput="document.getElementById('v2').textContent=this.value+'%'">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>💰 Giá phù hợp</span><span id="v3" style="color:var(--blue);font-weight:600;">40%</span></div>
+        <input type="range" value="40" min="0" max="100" oninput="document.getElementById('v3').textContent=this.value+'%'">
+      </div>
+    </div>
+    <div class="banner info-banner" style="margin-top:16px;">
+      <span>💡</span><span style="font-size:12px;">Kéo thanh "Giá phù hợp" lên cao → <strong>Mỹ Khê Beach Hotel</strong> sẽ lên đầu.</span>
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px;" onclick="navigate(1)">Cập nhật gợi ý →</button>
+    <button class="btn btn-secondary" style="margin-top:8px;" onclick="navigate(1)">Giữ nguyên An Bàng</button>
+  </div>
+</div>`
+},
+
+// ── Itinerary overview ────────────────────────────────────────
+{
+  section: '03 Sau hành động — Lịch trình',
+  title: 'Lịch trình 3 ngày Đà Nẵng',
+  annotation: {
+    title: '📋 After Action Review',
+    blocks: [
+      { label: 'Phân biệt', text: 'Mỗi mục rõ: đâu là dữ kiện (địa điểm thực), đâu là đề xuất AI (thứ tự, giờ).' },
+      { label: 'Quyền kiểm soát', text: '"Chỉnh sửa" từng ngày — người dùng không bị khoá vào lịch AI tạo.' },
+      { label: 'Agency', badge: 'Act', text: 'AI tự tạo lịch trình (rủi ro thấp — người dùng xem lại và có thể sửa ngay).' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Đà Nẵng · 3 ngày</span><span class="action">Chia sẻ</span></div>
+  <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+    <div class="card">
+      <div class="day-hdr">Ngày 1 — Biển & Phố <button style="background:rgba(255,255,255,0.2);border:none;color:white;font-size:11px;padding:2px 8px;border-radius:5px;cursor:pointer;">Chỉnh sửa</button></div>
+      <div class="time-row"><span class="t">07:30</span><div class="p"><div class="n">Ăn sáng khách sạn</div></div></div>
+      <div class="time-row"><span class="t">08:30</span><div class="p"><div class="n">Bãi biển Mỹ Khê</div><div style="font-size:11px;color:var(--muted);">Tắm biển, thư giãn</div></div></div>
+      <div class="time-row"><span class="t">10:30</span><div class="p"><div class="n">Cầu Rồng</div></div></div>
+      <div class="time-row"><span class="t">12:00</span><div class="p"><div class="n">Bánh mì Phượng ⚠️</div><div style="font-size:11px;color:var(--yellow);">Thông tin có thể cũ</div></div></div>
+      <div class="time-row"><span class="t">14:00</span><div class="p"><div class="n">Bảo tàng Chăm Pa</div></div></div>
+      <div class="time-row"><span class="t">17:00</span><div class="p"><div class="n">Bờ kè sông Hàn</div></div></div>
+      <div class="time-row"><span class="t">19:00</span><div class="p"><div class="n">Ăn tối hải sản Bạch Đằng</div></div></div>
+    </div>
+    <div class="card">
+      <div class="day-hdr">Ngày 2 — Bà Nà Hills <button style="background:rgba(255,255,255,0.2);border:none;color:white;font-size:11px;padding:2px 8px;border-radius:5px;cursor:pointer;">Chỉnh sửa</button></div>
+      <div class="time-row"><span class="t">Cả ngày</span><div class="p"><div class="n">Bà Nà Hills + Cầu Vàng</div></div></div>
+    </div>
+    <div class="card">
+      <div class="day-hdr">Ngày 3 — Ẩm thực & Mua sắm <button style="background:rgba(255,255,255,0.2);border:none;color:white;font-size:11px;padding:2px 8px;border-radius:5px;cursor:pointer;">Chỉnh sửa</button></div>
+      <div class="time-row"><span class="t">Linh hoạt</span><div class="p"><div class="n">Chợ Hàn, Mỳ Quảng, mua sắm</div></div></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+    <button class="btn btn-secondary btn-sm" onclick="navigate(1)">⚠️ Xem vấn đề</button>
+    <button class="btn btn-primary btn-sm" onclick="navigate(4)">🏨 Đặt phòng</button>
+  </div>
+</div>`
+},
+
+// ── 04 RECOVERY — T6 Dense itinerary ─────────────────────────
+{
+  section: '04 Recovery — T6 Lịch quá dày',
+  title: 'Hệ thống phát hiện lịch bất hợp lý',
+  annotation: {
+    title: '⚠️ T6 — Failure Detection',
+    blocks: [
+      { label: 'Vấn đề', text: 'AI đề xuất lịch Ngày 2 với 9 điểm trong 14 giờ — không thực tế.' },
+      { label: 'Hệ thống tự phát hiện', text: 'Banner cảnh báo chủ động — không chờ người dùng phát hiện.' },
+      { label: 'Agency', badge: 'Ask', text: 'AI KHÔNG tự sửa lịch — hỏi người dùng muốn sửa theo hướng nào.' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Ngày 2 — Chi tiết</span></div>
+  <div class="banner warn-banner" style="margin-top:10px;">
+    <span>⚠️</span>
+    <div>
+      <div style="font-weight:600;margin-bottom:2px;">Lịch ngày này có vẻ dày</div>
+      <div style="font-size:12px;">9 điểm trong 14 giờ — ít thời gian di chuyển và nghỉ ngơi.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="day-hdr warn">Ngày 2 · 06:00 – 22:00 · 9 điểm</div>
+    <div class="time-row"><span class="t">06:00</span><div class="p"><div class="n">Khởi hành Bà Nà (40km)</div></div></div>
+    <div class="time-row"><span class="t">07:30</span><div class="p"><div class="n">Cổng trời Bà Nà</div></div></div>
+    <div class="time-row"><span class="t">09:00</span><div class="p"><div class="n">Cầu Vàng</div></div></div>
+    <div class="time-row"><span class="t">10:30</span><div class="p"><div class="n">Làng Pháp Fantasy</div></div></div>
+    <div class="time-row"><span class="t">12:00</span><div class="p"><div class="n">Ăn trưa Bà Nà</div></div></div>
+    <div class="time-row"><span class="t">14:00</span><div class="p"><div class="n">Về Đà Nẵng (40km)</div></div></div>
+    <div class="time-row"><span class="t">16:00</span><div class="p"><div class="n">Ngũ Hành Sơn</div></div></div>
+    <div class="time-row"><span class="t">18:00</span><div class="p"><div class="n">Làng đá mỹ nghệ</div></div></div>
+    <div class="time-row"><span class="t">20:00</span><div class="p"><div class="n">Ăn tối + phố đêm</div></div></div>
+  </div>
+  <button class="btn btn-primary" onclick="navigate(1)">Báo vấn đề cụ thể →</button>
+  <button class="btn btn-secondary" style="margin-top:-6px;">Giữ nguyên</button>
+</div>`
+},
+
+// ── T6 User picks problem ─────────────────────────────────────
+{
+  section: '04 Recovery — T6 Chọn vấn đề',
+  title: 'Người dùng chỉ rõ vấn đề cụ thể',
+  annotation: {
+    title: '✍️ Explicit User Feedback',
+    blocks: [
+      { label: 'Loại feedback', text: 'User → System (Explicit): người dùng chủ động mô tả vấn đề.' },
+      { label: 'Tại sao không chỉ "không hữu ích"?', text: 'Nút "dislike" đơn lẻ không cho AI biết sai ở đâu. Chọn loại vấn đề giúp AI sửa đúng.' },
+      { label: 'Thiết kế', text: 'Checkbox có mô tả — người dùng không cần gõ, chỉ cần chọn.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back" onclick="navigate(-1)">‹</span><span class="title">Báo vấn đề</span></div>
+  <div style="margin-top:14px;">
+    <div style="font-size:14px;font-weight:600;margin-bottom:4px;">Bạn thấy vấn đề ở đâu?</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Phản hồi cụ thể giúp tôi sửa đúng hơn.</div>
+    <div id="prob-list" style="display:flex;flex-direction:column;gap:8px;">
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--bg);border-radius:8px;cursor:pointer;border:2px solid transparent;" onclick="this.style.borderColor='var(--blue)';this.style.background='var(--blue-light)'">
+        <input type="checkbox" checked style="margin-top:2px;">
+        <div><div style="font-size:13px;font-weight:500;">Quá nhiều điểm trong một ngày</div><div style="font-size:12px;color:var(--muted);">Mỗi điểm cần ít nhất 1–2 tiếng</div></div>
+      </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--bg);border-radius:8px;cursor:pointer;border:2px solid transparent;" onclick="this.style.borderColor='var(--blue)';this.style.background='var(--blue-light)'">
+        <input type="checkbox" style="margin-top:2px;">
+        <div><div style="font-size:13px;font-weight:500;">Thời gian di chuyển xa quá</div></div>
+      </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--bg);border-radius:8px;cursor:pointer;border:2px solid transparent;" onclick="this.style.borderColor='var(--blue)';this.style.background='var(--blue-light)'">
+        <input type="checkbox" style="margin-top:2px;">
+        <div><div style="font-size:13px;font-weight:500;">Không có thời gian nghỉ ngơi</div></div>
+      </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--bg);border-radius:8px;cursor:pointer;border:2px solid transparent;" onclick="this.style.borderColor='var(--blue)';this.style.background='var(--blue-light)'">
+        <input type="checkbox" style="margin-top:2px;">
+        <div><div style="font-size:13px;font-weight:500;">Thứ tự địa điểm không hợp lý</div></div>
+      </label>
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px;" onclick="navigate(1)">Gửi phản hồi →</button>
+  </div>
+</div>`
+},
+
+// ── T6 Recovery result ────────────────────────────────────────
+{
+  section: '04 Recovery — T6 Kết quả sửa',
+  title: 'AI đề xuất fix + người dùng xác nhận',
+  annotation: {
+    title: '✅ Recovery Flow hoàn chỉnh',
+    blocks: [
+      { label: 'AI hiểu vấn đề', text: 'Nhắc lại chính xác loại lỗi người dùng chọn — không đoán.' },
+      { label: 'Đề xuất 2 phương án', text: 'Người dùng chọn cách sửa — AI không tự quyết định.' },
+      { label: 'Ghi nhớ', text: '"Lưu sở thích" → implicit learning cho lần sau. Người dùng kiểm soát việc này.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Đề xuất sửa</span></div>
+  <div style="margin-top:14px;">
+    <div class="banner info-banner" style="margin-bottom:12px;">
+      <span>🤖</span><span style="font-size:12px;"><strong>Tôi hiểu vấn đề:</strong> Ngày 2 có quá nhiều điểm dừng — cần rút xuống còn 4–5 điểm.</span>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Sửa theo cách nào?</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="border:2px solid var(--blue);border-radius:10px;padding:12px;background:var(--blue-light);cursor:pointer;" onclick="navigate(1)">
+        <div style="font-size:13px;font-weight:600;color:var(--blue);">Option A — Cắt bớt Ngày 2 ✓</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">Giữ Bà Nà Hills + Cầu Vàng. Bỏ Ngũ Hành Sơn, dời sang Ngày 3.</div>
+        <div style="font-size:12px;color:var(--green);margin-top:3px;">→ Ngày 2: 5 điểm, thoải mái hơn</div>
+      </div>
+      <div style="border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;" onclick="navigate(1)">
+        <div style="font-size:13px;font-weight:600;">Option B — Chia Ngày 2 thành 2 nửa ngày</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">Sáng: Bà Nà. Chiều: nghỉ hoặc tự do.</div>
+      </div>
+      <div style="border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;">
+        <div style="font-size:13px;font-weight:600;">Tự chỉnh sửa thủ công</div>
+      </div>
+    </div>
+  </div>
+</div>`
+},
+
+// ── T9 Agency ─────────────────────────────────────────────────
+{
+  section: '03 Agency — T9 Đặt phòng',
+  title: 'AI làm gì được và không được làm',
+  annotation: {
+    title: '🔐 T9 — Agency Boundaries',
+    blocks: [
+      { label: 'Act', text: 'Điền sẵn form — rủi ro thấp, dễ kiểm tra, người dùng xác nhận trước khi gửi.' },
+      { label: 'Ask', text: 'Xác nhận thông tin trước khi chuyển sang trang đặt phòng.' },
+      { badge: 'dont', label: 'Don\'t Act', text: 'Không tự hoàn tất đặt phòng, không nhập thẻ tín dụng. Tác động tài chính cao, khó hoàn tác.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Đặt phòng</span></div>
+  <div style="margin-top:14px;">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-body">
+        <div style="font-size:14px;font-weight:600;">An Bàng Seaside Resort</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:2px;">2 đêm · 2 phòng · Nhận: 12/7</div>
+        <div style="font-size:16px;font-weight:700;color:var(--blue);margin-top:6px;">4,200,000đ tổng</div>
+      </div>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Trong bước đặt phòng này:</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="agency-row">
+        <span class="tag tag-green" style="flex-shrink:0;">Act</span>
+        <span style="font-size:13px;">Điền sẵn thông tin: tên, số người, ngày nhận phòng</span>
+      </div>
+      <div class="agency-row">
+        <span class="tag tag-green" style="flex-shrink:0;">Act</span>
+        <span style="font-size:13px;">Tóm tắt điều khoản huỷ phòng để bạn đọc nhanh</span>
+      </div>
+      <div class="agency-row">
+        <span class="tag tag-yellow" style="flex-shrink:0;">Ask</span>
+        <span style="font-size:13px;">Xác nhận thông tin trước khi chuyển sang trang đặt chỗ</span>
+      </div>
+      <div class="agency-row" style="background:var(--red-light);border-radius:8px;padding:8px;">
+        <span class="tag tag-red" style="flex-shrink:0;">Không</span>
+        <span style="font-size:13px;">Tự hoàn tất đặt phòng hoặc nhập thẻ tín dụng thay bạn</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px;">Xác nhận → Chuyển sang Booking.com</button>
+    <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:6px;">Bạn sẽ hoàn tất và thanh toán tự mình</div>
+  </div>
+</div>`
+},
+
+// ── T7 Outdated info — screen 1 ──────────────────────────────
+{
+  section: '04 Recovery — T7 Thông tin lỗi thời',
+  title: 'AI cảnh báo thông tin có thể cũ',
+  annotation: {
+    title: '⏰ T7 — Uncertainty + Explainability',
+    blocks: [
+      { label: 'AI biết gì?', text: 'Địa điểm được đề xuất từ dữ liệu cũ 5 tháng. Giờ mở cửa, giá có thể đã thay đổi.' },
+      { label: 'Rủi ro', text: 'Người dùng tin tưởng → đến nơi nhà hàng đóng cửa → ảnh hưởng chuyến đi.' },
+      { label: 'Agency', badge: 'Ask', text: 'AI không tự thay thế — nêu rõ vấn đề và hỏi người dùng muốn xử lý thế nào.' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back">‹</span><span class="title">Ngày 1 — Chi tiết</span></div>
+  <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
+    <div class="card">
+      <div class="day-hdr">Ngày 1 · Điểm cần kiểm tra</div>
+      <div class="time-row"><span class="t">07:30</span><div class="p"><div class="n">Ăn sáng khách sạn</div></div></div>
+      <div class="time-row"><span class="t">08:30</span><div class="p"><div class="n">Bãi biển Mỹ Khê</div></div></div>
+      <div class="time-row" style="background:#FFFBEB;">
+        <span class="t" style="color:var(--yellow);">12:00</span>
+        <div class="p">
+          <div class="n" style="display:flex;align-items:center;gap:6px;">Bánh mì Phượng <span style="background:var(--yellow-light);color:var(--yellow);border-radius:4px;font-size:10px;padding:1px 6px;font-weight:600;">⚠️ Cần kiểm tra</span></div>
+          <div style="font-size:11px;color:var(--yellow);margin-top:2px;">Cập nhật lần cuối: 5 tháng trước</div>
+        </div>
+      </div>
+      <div class="time-row"><span class="t">14:00</span><div class="p"><div class="n">Bảo tàng Chăm Pa</div></div></div>
+    </div>
+    <div class="banner warn-banner">
+      <span>⚠️</span>
+      <div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:2px;">Thông tin có thể không còn chính xác</div>
+        <div style="font-size:12px;">Giờ mở cửa và giá của <strong>Bánh mì Phượng</strong> chưa được xác minh gần đây. Tôi không thể đảm bảo thông tin này còn đúng.</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-outline btn-sm" onclick="navigate(1)" style="text-align:left;">🔍 Tìm nhà hàng thay thế (cập nhật gần đây)</button>
+      <button class="btn btn-secondary btn-sm" style="text-align:left;">🔗 Kiểm tra trên Google Maps</button>
+      <button class="btn btn-secondary btn-sm" style="text-align:left;">📌 Giữ nguyên & nhắc tôi kiểm tra trước khi đi</button>
+    </div>
+  </div>
+</div>`
+},
+
+// ── T7 Recovery result ────────────────────────────────────────
+{
+  section: '04 Recovery — T7 Thay thế + minh bạch',
+  title: 'AI đề xuất thay thế — có nguồn rõ ràng',
+  annotation: {
+    title: '✅ T7 — Recovery + Transparency',
+    blocks: [
+      { label: 'Explicit system feedback', text: 'AI nêu rõ "Cập nhật: X ngày trước" cho từng gợi ý thay thế — người dùng tự đánh giá mức độ tin cậy.' },
+      { label: 'Người dùng tiếp tục mục tiêu', text: 'Không dừng ở "báo lỗi" — flow tiếp tục: chọn thay thế → lịch trình cập nhật ngay.' },
+      { label: 'Ghi nhớ', text: '"Ưu tiên địa điểm mới cập nhật" → AI học sở thích cho lần sau.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="app-hdr" style="margin:-20px -20px 0;width:calc(100% + 40px);"><span class="back" onclick="navigate(-1)">‹</span><span class="title">Thay thế Bánh mì Phượng</span></div>
+  <div style="margin-top:14px;">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Tôi ưu tiên những nơi có thông tin cập nhật gần đây:</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="border:2px solid var(--blue);border-radius:10px;padding:12px;background:var(--blue-light);cursor:pointer;" onclick="navigate(1)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div style="font-size:13px;font-weight:600;">Bếp Hẻm Đà Nẵng</div>
+          <span style="background:var(--green-light);color:var(--green);font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600;flex-shrink:0;">✅ 2 tuần trước</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">Ẩm thực địa phương · ~110,000đ/người</div>
+        <div style="font-size:12px;color:var(--muted);">📍 Cách khách sạn 400m · Mở 06:00–14:00</div>
+        <div style="font-size:11px;color:var(--blue);margin-top:5px;">→ Nguồn: Google Maps (23/6/2026)</div>
+      </div>
+      <div style="border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div style="font-size:13px;font-weight:600;">Trần Restaurant</div>
+          <span style="background:var(--green-light);color:var(--green);font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600;flex-shrink:0;">✅ 1 tháng trước</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">Hải sản · ~160,000đ/người</div>
+        <div style="font-size:12px;color:var(--muted);">📍 Cách khách sạn 700m · Mở 10:00–22:00</div>
+      </div>
+    </div>
+    <div class="banner info-banner" style="margin-top:12px;">
+      <span>💡</span><span style="font-size:12px;">Thông tin nguồn không đảm bảo 100% — nên gọi điện xác nhận trước khi đến.</span>
+    </div>
+    <button class="btn btn-primary" style="margin-top:12px;" onclick="navigate(1)">Thêm Bếp Hẻm vào lịch →</button>
+    <div style="display:flex;gap:6px;margin-top:8px;">
+      <input type="checkbox" id="pref" style="margin-top:2px;">
+      <label for="pref" style="font-size:12px;color:var(--muted);">Ưu tiên địa điểm mới cập nhật cho những lần sau</label>
+    </div>
+  </div>
+</div>`
+},
+
+// ── 05 FEEDBACK 2x2 ───────────────────────────────────────────
+{
+  section: '05 Feedback 2×2',
+  title: 'Ma trận phản hồi hai chiều',
+  annotation: {
+    title: '🔄 Feedback Loop',
+    blocks: [
+      { label: 'Explicit User', text: 'T6: chọn loại vấn đề → AI biết sửa gì. T3: kéo slider tiêu chí.' },
+      { label: 'Implicit User', text: 'Người dùng bỏ qua mục ⚠️ → hệ thống ghi nhận "không muốn xác minh". Hoàn tác → "AI sai".' },
+      { label: 'Explicit System', text: 'Frame "Xác nhận thông tin": AI liệt kê giả định trước khi hành động.' },
+      { label: 'Implicit System', text: 'Nút "Đặt phòng" bị khoá cho đến khi lịch trình được review → affordance.' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="sec-hdr" style="font-size:16px;">Feedback 2×2</div>
+  <div class="sec-sub" style="font-size:12px;">Cả 4 ô đều có trong prototype này.</div>
+  <div class="matrix">
+    <div class="mc head"></div>
+    <div class="mc head">Explicit — Tường minh</div>
+    <div class="mc head">Implicit — Ngầm định</div>
+    <div class="mc head" style="writing-mode:initial;text-align:left;">User → System</div>
+    <div class="mc eu">
+      <div style="font-size:11px;font-weight:600;color:var(--blue);margin-bottom:4px;">✅ Có trong prototype</div>
+      <div style="font-size:11px;">T3: Kéo thanh tiêu chí khách sạn<br><br>T6: Chọn loại vấn đề từ danh sách</div>
+    </div>
+    <div class="mc iu">
+      <div style="font-size:11px;font-weight:600;color:var(--green);margin-bottom:4px;">✅ Có trong prototype</div>
+      <div style="font-size:11px;">Bỏ qua ⚠️ Bánh mì Phượng → hệ thống ghi nhận<br><br>Hoàn tác Option A → tín hiệu không đồng ý</div>
+    </div>
+    <div class="mc head" style="writing-mode:initial;text-align:left;">System → User</div>
+    <div class="mc es">
+      <div style="font-size:11px;font-weight:600;color:var(--yellow);margin-bottom:4px;">✅ Có trong prototype</div>
+      <div style="font-size:11px;">Frame xác nhận giả định trước khi tạo lịch<br><br>Banner ⚠️ thông tin cũ trên Bánh mì Phượng</div>
+    </div>
+    <div class="mc is">
+      <div style="font-size:11px;font-weight:600;color:var(--purple);margin-bottom:4px;">✅ Có trong prototype</div>
+      <div style="font-size:11px;">Nút "Đặt phòng" chỉ sáng khi review xong<br><br>Badge màu "AI đề xuất" vs "Rẻ nhất" vs "Đánh giá cao"</div>
+    </div>
+  </div>
+  <div class="banner info-banner">
+    <span>ℹ️</span><span style="font-size:12px;">Hành vi ≠ ý định. Người dùng hoàn tác có thể vì AI sai, hoặc vì đổi ý — hệ thống không tự kết luận.</span>
+  </div>
+</div>`
+},
+
+// ── 06 DESIGN RATIONALE ───────────────────────────────────────
+{
+  section: '06 Design Rationale',
+  title: 'Lý do thiết kế các quyết định chính',
+  annotation: {
+    title: '📝 Rationale tổng hợp',
+    blocks: [
+      { label: 'Nguyên tắc', text: 'Mỗi quyết định được lập luận bằng rủi ro và khả năng khôi phục — không phải "cảm thấy hợp lý".' },
+      { label: 'Câu hỏi cốt lõi', text: 'Chi phí khi AI sai là bao nhiêu? Hành động có dễ hoàn tác không? Ai chịu hậu quả?' }
+    ]
+  },
+  html: `
+<div class="screen">
+  <div class="sec-hdr" style="font-size:15px;">Design Rationale</div>
+  <div class="rat-card">
+    <h4>🔵 Onboarding — Tại sao không bắt điền form ngay?</h4>
+    <div class="rat-q">AI biết gì / chưa biết?</div>
+    <div class="rat-a">Chưa biết gì về người dùng. Bắt điền form dài → trải nghiệm nặng nề.</div>
+    <div class="rat-q">Thiết kế: progressive disclosure</div>
+    <div class="rat-a">Splash → 1 câu hỏi → 3 câu hỏi ngắn. Giảm tải cognitive, tăng tỷ lệ hoàn thành.</div>
+  </div>
+  <div class="rat-card" style="border-left-color:var(--yellow);">
+    <h4>🟡 T2 — Tại sao AI phải Ask trước khi tạo lịch?</h4>
+    <div class="rat-q">Rủi ro nếu AI tự đoán?</div>
+    <div class="rat-a">Sai ngân sách hoặc sai loại hình → toàn bộ kế hoạch vô dụng. Chi phí làm lại cao.</div>
+    <div class="rat-q">Điều kiện để Ask: có giả định quan trọng, tác động đáng kể.</div>
+    <div class="rat-a"><span class="tag tag-yellow">Ask</span> phù hợp — hỏi nhanh (chips) trước khi tốn thời gian tạo.</div>
+  </div>
+  <div class="rat-card" style="border-left-color:var(--green);">
+    <h4>🟢 Lịch trình — Tại sao AI được tự tạo (Act)?</h4>
+    <div class="rat-q">Rủi ro?</div>
+    <div class="rat-a">Thấp — người dùng nhìn thấy ngay, có thể sửa từng ngày hoặc từng mục.</div>
+    <div class="rat-q">Dễ hoàn tác không?</div>
+    <div class="rat-a">Có — nút "Chỉnh sửa" từng ngày. <span class="tag tag-green">Act</span> phù hợp.</div>
+  </div>
+  <div class="rat-card" style="border-left-color:var(--red);">
+    <h4>🔴 T9 — Tại sao AI Don't Act trong đặt phòng?</h4>
+    <div class="rat-q">Rủi ro?</div>
+    <div class="rat-a">Đặt phòng sai → mất tiền, khó hoàn tiền. Tác động tài chính trực tiếp.</div>
+    <div class="rat-q">Dễ hoàn tác không?</div>
+    <div class="rat-a">Không — chính sách huỷ thường tính phí. <span class="tag tag-red">Don't Act</span> bắt buộc.</div>
+  </div>
+  <div class="rat-card" style="border-left-color:var(--purple);">
+    <h4>🟣 T6 — Tại sao feedback cần chọn loại vấn đề?</h4>
+    <div class="rat-q">Nếu chỉ có nút "Không hài lòng"?</div>
+    <div class="rat-a">AI không biết sửa gì — "quá nhiều điểm" khác "thứ tự sai" hoàn toàn.</div>
+    <div class="rat-q">Thiết kế: structured feedback</div>
+    <div class="rat-a">4 lựa chọn có mô tả → người dùng chọn nhanh, AI sửa đúng.</div>
+  </div>
+</div>`
+}
+
+,
+
+// ── 07 DEMO PATH ──────────────────────────────────────────────
+{
+  section: '07 Demo Path',
+  title: 'Hướng dẫn demo 5 phút',
+  annotation: {
+    title: '🎯 Demo Guide',
+    blocks: [
+      { label: 'Mục đích', text: 'Giúp giảng viên chạy đúng các nhánh quan trọng trong 5 phút.' },
+      { label: 'Lưu ý', text: 'Bấm nút tab trên thanh điều hướng để nhảy nhanh giữa các phần.' }
+    ]
+  },
+  html: `
+<div class="screen white">
+  <div class="sec-hdr" style="font-size:15px;">🎯 Demo Path — 5 phút</div>
+  <div class="sec-sub" style="font-size:12px;">Bấm số thứ tự màn hình ở thanh dots để nhảy nhanh.</div>
+  <div style="margin-top:10px;display:flex;flex-direction:column;">
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--purple);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 2–4: Onboarding T0</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Xem AI cam kết giới hạn + xin quyền từng bước</div>
+        <div style="font-size:11px;color:var(--purple);font-weight:600;margin-top:3px;">0:00 – 0:45</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--blue);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">2</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 5–7: T1 + T2 + Xác nhận giả định</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Bấm chip "🏖️ Biển" → chọn Đà Nẵng → chọn 3 ngày/nhóm bạn → xem giả định</div>
+        <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:3px;">0:45 – 1:30</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--blue);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">3</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 8–9: T3 Hotel + Explainability</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Bấm "Vì sao được chọn đầu?" → kéo slider Giá lên cao → thứ hạng thay đổi</div>
+        <div style="font-size:11px;color:var(--blue);font-weight:600;margin-top:3px;">1:30 – 2:15</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--red);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">4</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 11–13: T6 Recovery (lịch quá dày)</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Xem banner ⚠️ → chọn loại vấn đề → AI đề xuất 2 option → chọn Option A</div>
+        <div style="font-size:11px;color:var(--red);font-weight:600;margin-top:3px;">2:15 – 3:00</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--red);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">5</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 14–15: T7 Recovery (thông tin cũ)</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Xem badge ⚠️ → bấm "Tìm thay thế" → chọn nhà hàng có nguồn rõ → tick lưu sở thích</div>
+        <div style="font-size:11px;color:var(--red);font-weight:600;margin-top:3px;">3:00 – 3:45</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--green);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">6</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 16: T9 Agency — Đặt phòng</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Xem bảng Act/Ask/Don't Act — giải thích ranh giới AI không tự thanh toán</div>
+        <div style="font-size:11px;color:var(--green);font-weight:600;margin-top:3px;">3:45 – 4:15</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:10px 0;align-items:flex-start;">
+      <div style="width:26px;height:26px;background:var(--yellow);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">7</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Màn 17: Feedback 2×2 + Màn 18: Rationale</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Chỉ vào 4 ô matrix → nêu quyết định thiết kế quan trọng nhất (T9 Don't Act)</div>
+        <div style="font-size:11px;color:var(--yellow);font-weight:600;margin-top:3px;">4:15 – 5:00</div>
+      </div>
+    </div>
+  </div>
+</div>`
+}
+
+];
+
+// ============================================================
+// NAVIGATION LOGIC
+// ============================================================
+let current = 0;
+
+function render() {
+  const s = screens[current];
+  document.getElementById('phone-screen').innerHTML = s.html;
+  document.getElementById('screen-label').textContent = s.section + ' — ' + s.title;
+
+  // Annotation
+  document.getElementById('ann-title').textContent = s.annotation.title;
+  const body = s.annotation.blocks.map(b => {
+    let badge = '';
+    if (b.badge === 'Ask') badge = '<span class="badge-ask">Ask</span> ';
+    else if (b.badge === 'Act') badge = '<span class="badge-act">Act</span> ';
+    else if (b.badge === 'dont') badge = '<span class="badge-dont">Don\'t Act</span> ';
+    return `<div class="ann-block"><div class="ann-label">${b.label}</div><div class="ann-text">${badge}${b.text}</div></div>`;
+  }).join('');
+  document.getElementById('ann-body').innerHTML = body;
+
+  // Dots
+  const dots = document.getElementById('dots');
+  dots.innerHTML = screens.map((_, i) =>
+    `<div class="dot ${i === current ? 'active' : ''}" onclick="goTo(${i})"></div>`
+  ).join('');
+
+  // Counter
+  document.getElementById('frame-counter').textContent = `${current + 1} / ${screens.length}`;
+
+  // Buttons
+  document.getElementById('prev-btn').disabled = current === 0;
+  document.getElementById('next-btn').disabled = current === screens.length - 1;
+
+  // Tab highlight
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next >= 0 && next < screens.length) { current = next; render(); }
+}
+
+function goTo(idx) { current = idx; render(); }
+
+function jumpSection(idx) { current = idx; render(); }
+
+// Init
+render();
+</script>
+</body>
+</html>
